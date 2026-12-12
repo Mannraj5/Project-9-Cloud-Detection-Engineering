@@ -22,6 +22,7 @@ my own AWS and Entra lab (the one built in Project 8).
 | Console sign-in without MFA (IAM user or root) | high | T1078.004 |
 | Break-glass account sign-in | high | T1078.004 |
 | Tier-0 Entra role assigned (Global Admin and similar) | high | T1098.003 |
+| IAM user created or AdministratorAccess attached | high | T1136.003, T1098.003 |
 | Five or more accounts disabled by one actor in 10 minutes | high | T1531 |
 | IAM access key created | medium | T1098.001 |
 | SCP or Identity Center permission set changed | medium | T1484, T1098.003 |
@@ -117,13 +118,15 @@ detlab kibana                   # build/kibana-rules.ndjson to import into Elast
 
 ## Status
 
-- [x] 10 rules with fixtures, offline evaluator, CI against real Elasticsearch
+- [x] 11 rules with fixtures, offline evaluator, CI against real Elasticsearch
 - [x] Triage playbooks: CloudTrail tampering, root sign-in, tier-0 role assignment
 - [x] Elastic 9.5.7 running locally in WSL2 ([docs/siem-setup.md](docs/siem-setup.md))
 - [x] Real CloudTrail (Dev and management accounts) and Entra logs ingested ([docs/ingestion.md](docs/ingestion.md))
-- [x] **All 10 rules triggered in the lab and alerted**, with redacted screenshots
+- [x] **All 10 original rules triggered in the lab and alerted**, with redacted screenshots
   ([validation/lab-tests.yml](validation/lab-tests.yml), [evidence/](evidence/),
   [docs/coverage-matrix.md](docs/coverage-matrix.md))
+- [x] Rule 11 (IAM user created or AdministratorAccess attached), added after a gap found in
+  Project 12's attack simulation, alerted on the real attack events on its first run
 
 ## Presentation
 
@@ -142,4 +145,5 @@ log export cost.
 ## Related projects
 
 Builds on Project 6 (cloud log analysis), Project 7 (PCAP threat analyser) and Project 8
-(the AWS and Entra identity lab these rules watch).
+(the AWS and Entra identity lab these rules watch). Project 12 (cloud incident response) ran
+attack simulations against these rules and found the gap that rule 11 closes.

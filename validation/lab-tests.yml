@@ -129,3 +129,16 @@ entra_repeated_failed_signins:
     in the end), from a private browser window. Errors 50126 and, once Smart Lockout
     locked the account, 50053. Manual run over the export's time range: six Medium alerts,
     one per user. Test users deleted afterwards.
+
+aws_iam_user_created_or_admin_attached:
+  status: passed
+  date: 2026-12-12
+  evidence: evidence/aws_iam_user_created_or_admin_attached.png
+  notes: >-
+    Added after Project 12 scenario S2 (Stratus aws.persistence.iam-create-admin-user in
+    Dev, 09:01:16-17 UTC: CreateUser, AttachUserPolicy AdministratorAccess, CreateAccessKey)
+    showed that only the access key raised an alert. Rule imported at about 09:55 UTC; its
+    first run (60-minute look-back) raised two High alerts at 09:59:52 UTC, one per event,
+    on its own. Run over all ingested Dev IAM events it also flags the planned P9 test user
+    (2026-11-27) and ignores the three AdministratorAccess attaches Identity Center made to
+    its own AWSReservedSSO roles. The Stratus user was already deleted at 09:29:50 UTC.

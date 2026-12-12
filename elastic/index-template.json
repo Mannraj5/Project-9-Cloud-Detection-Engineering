@@ -43,7 +43,11 @@
             }
           }
         },
-        "requestParameters": { "type": "object", "dynamic": false },
+        "requestParameters": {
+          "type": "object",
+          "dynamic": false,
+          "properties": { "policyArn": { "type": "keyword" } }
+        },
         "responseElements": {
           "type": "object",
           "dynamic": false,

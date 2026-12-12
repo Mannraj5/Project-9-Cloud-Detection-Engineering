@@ -1,0 +1,111 @@
+rule: aws_iam_user_created_or_admin_attached
+cases:
+  - name: IAM user created by an admin session (Stratus iam-create-admin-user, step 1)
+    expect: alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, arn: "arn:aws:sts::111111111111:assumed-role/AWSReservedSSO_RedTeam_0123456789abcdef/student", accountId: "111111111111"}
+        eventTime: "2026-12-12T09:01:16Z"
+        eventSource: iam.amazonaws.com
+        eventName: CreateUser
+        awsRegion: us-east-1
+        sourceIPAddress: 203.0.113.10
+        requestParameters: {userName: malicious-iam-user, tags: [{key: StratusRedTeam, value: "true"}]}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000001
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: AdministratorAccess attached to that user (step 2)
+    expect: alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, arn: "arn:aws:sts::111111111111:assumed-role/AWSReservedSSO_RedTeam_0123456789abcdef/student", accountId: "111111111111"}
+        eventTime: "2026-12-12T09:01:17Z"
+        eventSource: iam.amazonaws.com
+        eventName: AttachUserPolicy
+        awsRegion: us-east-1
+        sourceIPAddress: 203.0.113.10
+        requestParameters: {userName: malicious-iam-user, policyArn: "arn:aws:iam::aws:policy/AdministratorAccess"}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000002
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: AdministratorAccess attached to a role by hand still alerts
+    expect: alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T09:10:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: AttachRolePolicy
+        awsRegion: us-east-1
+        requestParameters: {roleName: app-role, policyArn: "arn:aws:iam::aws:policy/AdministratorAccess"}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000003
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: Identity Center provisioning its own admin role does not alert
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity:
+          type: AssumedRole
+          accountId: "111111111111"
+          invokedBy: sso.amazonaws.com
+        eventTime: "2026-12-12T08:00:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: AttachRolePolicy
+        awsRegion: us-east-1
+        requestParameters: {roleName: AWSReservedSSO_Admin_0123456789abcdef, policyArn: "arn:aws:iam::aws:policy/AdministratorAccess"}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000004
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: attaching a read-only policy does not alert
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T09:20:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: AttachRolePolicy
+        awsRegion: us-east-1
+        requestParameters: {roleName: audit-role, policyArn: "arn:aws:iam::aws:policy/ReadOnlyAccess"}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000005
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: a customer policy whose name only contains AdministratorAccess does not alert
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T09:25:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: AttachUserPolicy
+        awsRegion: us-east-1
+        requestParameters: {userName: someone, policyArn: "arn:aws:iam::111111111111:policy/DenyAdministratorAccessOutsideSydney"}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000006
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: deleting the user during clean-up does not alert
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T09:29:50Z"
+        eventSource: iam.amazonaws.com
+        eventName: DeleteUser
+        awsRegion: us-east-1
+        requestParameters: {userName: malicious-iam-user}
+        eventID: 0a6f3c1e-0011-4000-8000-000000000007
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
