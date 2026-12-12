@@ -23,6 +23,8 @@ my own AWS and Entra lab (the one built in Project 8).
 | Break-glass account sign-in | high | T1078.004 |
 | Tier-0 Entra role assigned (Global Admin and similar) | high | T1098.003 |
 | IAM user created or AdministratorAccess attached | high | T1136.003, T1098.003 |
+| EBS snapshot or AMI shared with another account | high | T1537 |
+| Secrets Manager secrets retrieved in bulk | high | T1555.006 |
 | Five or more accounts disabled by one actor in 10 minutes | high | T1531 |
 | IAM access key created | medium | T1098.001 |
 | SCP or Identity Center permission set changed | medium | T1484, T1098.003 |
@@ -118,7 +120,7 @@ detlab kibana                   # build/kibana-rules.ndjson to import into Elast
 
 ## Status
 
-- [x] 11 rules with fixtures, offline evaluator, CI against real Elasticsearch
+- [x] 13 rules with fixtures, offline evaluator, CI against real Elasticsearch
 - [x] Triage playbooks: CloudTrail tampering, root sign-in, tier-0 role assignment
 - [x] Elastic 9.5.7 running locally in WSL2 ([docs/siem-setup.md](docs/siem-setup.md))
 - [x] Real CloudTrail (Dev and management accounts) and Entra logs ingested ([docs/ingestion.md](docs/ingestion.md))
@@ -127,6 +129,10 @@ detlab kibana                   # build/kibana-rules.ndjson to import into Elast
   [docs/coverage-matrix.md](docs/coverage-matrix.md))
 - [x] Rule 11 (IAM user created or AdministratorAccess attached), added after a gap found in
   Project 12's attack simulation, alerted on the real attack events on its first run
+- [x] Rule 12 (EBS snapshot or AMI shared), added after Project 12 found no alert on a
+  snapshot exfiltration attempt, alerted on the real attempt on its first run
+- [x] Rule 13 (Secrets Manager bulk retrieval), added after Project 12 read 42 secrets in five
+  calls without an alert, alerted on the real calls on its first run
 
 ## Presentation
 
@@ -146,4 +152,4 @@ log export cost.
 
 Builds on Project 6 (cloud log analysis), Project 7 (PCAP threat analyser) and Project 8
 (the AWS and Entra identity lab these rules watch). Project 12 (cloud incident response) ran
-attack simulations against these rules and found the gap that rule 11 closes.
+attack simulations against these rules and found the gaps that rules 11, 12 and 13 close.

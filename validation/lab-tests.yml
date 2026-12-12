@@ -142,3 +142,27 @@ aws_iam_user_created_or_admin_attached:
     on its own. Run over all ingested Dev IAM events it also flags the planned P9 test user
     (2026-11-27) and ignores the three AdministratorAccess attaches Identity Center made to
     its own AWSReservedSSO roles. The Stratus user was already deleted at 09:29:50 UTC.
+
+aws_ebs_snapshot_or_ami_shared:
+  status: passed
+  date: 2026-12-12
+  evidence: evidence/aws_ebs_snapshot_or_ami_shared.png
+  notes: >-
+    Added after Project 12 scenario S4 (Stratus aws.exfiltration.ec2-share-ebs-snapshot in
+    Dev, 11:02:03 UTC), where no rule alerted. The share itself failed
+    (Client.OperationNotPermitted: EBS default encryption from Project 11 uses aws/ebs,
+    which cannot be shared). Re-ingested with the new detlab.share_added_to field; over all
+    Sydney Dev logs the rule matches only that event. Imported at about 11:14 UTC; its
+    first run raised a High alert at 11:14:39 UTC, on its own.
+
+aws_secretsmanager_batch_retrieval:
+  status: passed
+  date: 2026-12-12
+  evidence: evidence/aws_secretsmanager_batch_retrieval.png
+  notes: >-
+    Added after Project 12 scenario S5 (Stratus
+    aws.credential-access.secretsmanager-batch-retrieve-secrets in Dev): five
+    BatchGetSecretValue calls with a tag filter read 42 fake secrets at 11:19:36 UTC and no
+    rule alerted. Over all ingested Sydney Dev logs the rule matches exactly those five calls.
+    Imported at about 11:23 UTC; its first run raised five High alerts at 11:23:54 UTC, on
+    its own. The fake secrets were deleted at clean-up.

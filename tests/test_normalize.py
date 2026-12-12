@@ -61,3 +61,28 @@ def test_iter_records_reads_cloudtrail_gzip_entra_array_and_skips_digest(tmp_pat
     records = [r for _, r in normalize.iter_records([tmp_path])]
     ids = sorted(r.get("eventID") or r.get("id") for r in records)
     assert ids == ["1", "2", "a", "b", "c", "g", "l1", "l2"]
+
+
+def _ec2_share(event_name: str, attribute: str, items: list) -> dict:
+    return {
+        "eventSource": "ec2.amazonaws.com",
+        "eventName": event_name,
+        "eventTime": "2026-12-12T11:02:03Z",
+        "requestParameters": {attribute: {"add": {"items": items}}},
+    }
+
+
+def test_snapshot_shared_with_an_account() -> None:
+    record = _ec2_share("ModifySnapshotAttribute", "createVolumePermission", [{"userId": "222222222222"}])
+    assert normalize.normalize(record)[1]["detlab"]["share_added_to"] == "account"
+
+
+def test_image_made_public() -> None:
+    record = _ec2_share("ModifyImageAttribute", "launchPermission", [{"userId": "222222222222"}, {"group": "all"}])
+    assert normalize.normalize(record)[1]["detlab"]["share_added_to"] == "all"
+
+
+def test_removing_a_share_adds_nothing() -> None:
+    record = _ec2_share("ModifySnapshotAttribute", "createVolumePermission", [])
+    record["requestParameters"]["createVolumePermission"] = {"remove": {"items": [{"userId": "222222222222"}]}}
+    assert "share_added_to" not in normalize.normalize(record)[1]["detlab"]
