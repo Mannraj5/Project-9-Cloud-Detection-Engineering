@@ -12,6 +12,10 @@ Normalisation keeps every original field and only adds:
 * ``detlab.modified.<Name>``: Entra audit ``targetResources[].modifiedProperties[]``
   flattened to single values. ES|QL returns null for comparisons on multi-valued fields, so
   a rule cannot match inside the original nested array.
+* ``detlab.share_added_to``: for EC2 ``ModifySnapshotAttribute`` and ``ModifyImageAttribute``,
+  ``all`` if the call adds public access, ``account`` if it adds another AWS account, absent
+  otherwise. The original ``add.items`` is an array of objects, which ES|QL cannot match
+  inside for the same reason.
 """
 
 from __future__ import annotations
@@ -95,6 +99,31 @@ def _flatten_modified_properties(record: dict[str, Any]) -> dict[str, Any]:
     return flat
 
 
+# Which requestParameters key holds the permission list, per EC2 sharing call.
+_SHARE_ATTRIBUTE = {
+    "ModifySnapshotAttribute": "createVolumePermission",
+    "ModifyImageAttribute": "launchPermission",
+}
+
+
+def _share_added_to(record: dict[str, Any]) -> str | None:
+    attribute = _SHARE_ATTRIBUTE.get(record.get("eventName", ""))
+    params = record.get("requestParameters")
+    if record.get("eventSource") != "ec2.amazonaws.com" or not attribute or not isinstance(params, dict):
+        return None
+    permission = params.get(attribute)
+    add = permission.get("add") if isinstance(permission, dict) else None
+    items = add.get("items") if isinstance(add, dict) else None
+    if not isinstance(items, list):
+        return None
+    entries = [item for item in items if isinstance(item, dict)]
+    if any(item.get("group") == "all" for item in entries):
+        return "all"
+    if any(item.get("userId") for item in entries):
+        return "account"
+    return None
+
+
 def normalize(record: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     """Return (source, document). The input record is not modified."""
     source = detect_source(record)
@@ -104,6 +133,11 @@ def normalize(record: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     timestamp = record.get(TIME_FIELD[source])
     if timestamp:
         doc["@timestamp"] = timestamp
+
+    if source == CLOUDTRAIL:
+        shared = _share_added_to(record)
+        if shared:
+            detlab["share_added_to"] = shared
 
     if source == ENTRA_SIGNIN and isinstance(record.get("userPrincipalName"), str):
         detlab["user_principal_name_lc"] = record["userPrincipalName"].lower()

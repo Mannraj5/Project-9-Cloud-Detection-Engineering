@@ -43,7 +43,11 @@
             }
           }
         },
-        "requestParameters": { "type": "object", "dynamic": false },
+        "requestParameters": {
+          "type": "object",
+          "dynamic": false,
+          "properties": { "policyArn": { "type": "keyword" } }
+        },
         "responseElements": {
           "type": "object",
           "dynamic": false,
@@ -84,6 +88,7 @@
           "properties": {
             "source": { "type": "keyword" },
             "user_principal_name_lc": { "type": "keyword" },
+            "share_added_to": { "type": "keyword" },
             "modified": {
               "properties": {
                 "Role_DisplayName": { "type": "keyword" }

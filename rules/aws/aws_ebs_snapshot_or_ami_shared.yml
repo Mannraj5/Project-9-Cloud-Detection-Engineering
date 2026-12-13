@@ -1,0 +1,39 @@
+title: AWS EBS Snapshot or AMI Shared With Another Account
+id: 188747b3-1992-46d8-8e19-312620a3af6e
+name: aws_ebs_snapshot_or_ami_shared
+status: experimental
+description: |
+  Detects an EBS snapshot or an AMI being shared with another AWS account or made public.
+  Sharing a snapshot is the quickest way to copy a whole disk out of an account: the other
+  account creates a volume from it and reads it at leisure. Added after a Project 12 attack
+  simulation tried exactly this and nothing alerted. Failed attempts alert too: in that run
+  EBS default encryption blocked the share, but the attempt still shows intent.
+  Uses detlab.share_added_to, which ingest derives from requestParameters.<permission>.add.
+references:
+  - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifySnapshotAttribute.html
+  - https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifyImageAttribute.html
+  - https://stratus-red-team.cloud/attack-techniques/AWS/aws.exfiltration.ec2-share-ebs-snapshot/
+  - https://attack.mitre.org/techniques/T1537/
+author: Manraj Singh Makin
+license: MIT
+date: 2026-12-12
+tags:
+  - attack.exfiltration
+  - attack.t1537
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ec2.amazonaws.com
+    eventName:
+      - ModifySnapshotAttribute
+      - ModifyImageAttribute
+    detlab.share_added_to:
+      - account
+      - all
+  condition: selection
+falsepositives:
+  - Planned sharing of a golden AMI or a backup snapshot with another account in the same
+    organisation. Check the target account ID against the organisation's account list.
+level: high

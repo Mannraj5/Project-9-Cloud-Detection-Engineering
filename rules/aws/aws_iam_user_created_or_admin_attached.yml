@@ -1,0 +1,51 @@
+title: AWS IAM User Created or AdministratorAccess Attached
+id: c2680257-b2b4-405f-9ab3-97ba5e279395
+name: aws_iam_user_created_or_admin_attached
+status: experimental
+description: |
+  Detects a new IAM user, or the AWS managed AdministratorAccess policy being attached to an
+  IAM user, group or role. The lab has no IAM users (people sign in through Identity Center),
+  so either event is a persistence attempt or a policy breach. Added after a Project 12
+  attack simulation created an admin user: only its access key raised an alert, and an
+  admin user with a console password and no key would have raised nothing. Identity Center
+  provisioning its own roles (invokedBy sso.amazonaws.com) is excluded.
+references:
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_AttachUserPolicy.html
+  - https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-create-admin-user/
+  - https://attack.mitre.org/techniques/T1136/003/
+  - https://attack.mitre.org/techniques/T1098/003/
+author: Manraj Singh Makin
+license: MIT
+date: 2026-12-12
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1136.003
+  - attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_user:
+    eventSource: iam.amazonaws.com
+    eventName: CreateUser
+  selection_admin:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - AttachUserPolicy
+      - AttachGroupPolicy
+      - AttachRolePolicy
+    requestParameters.policyArn|endswith: ':policy/AdministratorAccess'
+  # In ES|QL a "not" on a missing field drops the event, and a person's own API call has no
+  # invokedBy at all, so the guard keeps those alerting (same pattern as the tampering rule).
+  filter_identity_center:
+    userIdentity.invokedBy: sso.amazonaws.com
+  guard_no_invoked_by:
+    userIdentity.invokedBy: null
+  condition: 1 of selection_* and (guard_no_invoked_by or not filter_identity_center)
+falsepositives:
+  - A planned lab test that creates a throwaway IAM user. Match against the test log
+    (validation/lab-tests.yml or the Project 12 rules of engagement) before closing.
+  - Terraform or CloudFormation giving a role AdministratorAccess under an approved change.
+level: high

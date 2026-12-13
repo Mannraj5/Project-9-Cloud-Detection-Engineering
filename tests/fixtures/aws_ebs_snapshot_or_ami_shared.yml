@@ -1,0 +1,109 @@
+rule: aws_ebs_snapshot_or_ami_shared
+cases:
+  - name: snapshot share blocked by EBS default encryption still alerts (Project 12 S4)
+    expect: alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, arn: "arn:aws:sts::111111111111:assumed-role/AWSReservedSSO_RedTeam_0123456789abcdef/student", accountId: "111111111111"}
+        eventTime: "2026-12-12T11:02:03Z"
+        eventSource: ec2.amazonaws.com
+        eventName: ModifySnapshotAttribute
+        awsRegion: ap-southeast-2
+        sourceIPAddress: 203.0.113.10
+        errorCode: Client.OperationNotPermitted
+        errorMessage: Encrypted snapshots with EBS default key cannot be shared
+        requestParameters:
+          snapshotId: snap-0example0000000a
+          createVolumePermission: {add: {items: [{userId: "222222222222"}]}}
+          attributeType: CREATE_VOLUME_PERMISSION
+        eventID: 0a6f3c1e-0012-4000-8000-000000000001
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: snapshot shared with another account
+    expect: alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T11:10:00Z"
+        eventSource: ec2.amazonaws.com
+        eventName: ModifySnapshotAttribute
+        awsRegion: ap-southeast-2
+        requestParameters:
+          snapshotId: snap-0example0000000b
+          createVolumePermission: {add: {items: [{userId: "222222222222"}]}}
+          attributeType: CREATE_VOLUME_PERMISSION
+        eventID: 0a6f3c1e-0012-4000-8000-000000000002
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: AMI made public
+    expect: alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T11:15:00Z"
+        eventSource: ec2.amazonaws.com
+        eventName: ModifyImageAttribute
+        awsRegion: ap-southeast-2
+        requestParameters:
+          imageId: ami-0example00000000a
+          launchPermission: {add: {items: [{group: all}]}}
+          attributeType: launchPermission
+        eventID: 0a6f3c1e-0012-4000-8000-000000000003
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: removing a share (containment) does not alert
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T11:20:00Z"
+        eventSource: ec2.amazonaws.com
+        eventName: ModifySnapshotAttribute
+        awsRegion: ap-southeast-2
+        requestParameters:
+          snapshotId: snap-0example0000000b
+          createVolumePermission: {remove: {items: [{userId: "222222222222"}]}}
+          attributeType: CREATE_VOLUME_PERMISSION
+        eventID: 0a6f3c1e-0012-4000-8000-000000000004
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: changing an AMI description does not alert
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T11:25:00Z"
+        eventSource: ec2.amazonaws.com
+        eventName: ModifyImageAttribute
+        awsRegion: ap-southeast-2
+        requestParameters:
+          imageId: ami-0example00000000a
+          description: {value: golden image v2}
+          attributeType: description
+        eventID: 0a6f3c1e-0012-4000-8000-000000000005
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+
+  - name: reading snapshot permissions is read-only
+    expect: no_alert
+    events:
+      - eventVersion: "1.11"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-12T11:30:00Z"
+        eventSource: ec2.amazonaws.com
+        eventName: DescribeSnapshotAttribute
+        awsRegion: ap-southeast-2
+        requestParameters: {snapshotId: snap-0example0000000b, attribute: createVolumePermission}
+        eventID: 0a6f3c1e-0012-4000-8000-000000000006
+        readOnly: true
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
