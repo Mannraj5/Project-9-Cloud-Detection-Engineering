@@ -166,3 +166,28 @@ aws_secretsmanager_batch_retrieval:
     rule alerted. Over all ingested Sydney Dev logs the rule matches exactly those five calls.
     Imported at about 11:23 UTC; its first run raised five High alerts at 11:23:54 UTC, on
     its own. The fake secrets were deleted at clean-up.
+
+aws_iam_policy_version_rollback:
+  status: not run
+  date: null
+  evidence: null
+  notes: >-
+    Added from Project 15 CloudGoat iam_privesc_by_rollback. Offline fixtures pass and the
+    ES|QL was live-validated against the local Elasticsearch. Import build/kibana-rules.ndjson
+    and trigger on the real SetDefaultPolicyVersion event (in the org trail) for a screenshot.
+
+aws_iam_mfa_device_registered:
+  status: not run
+  date: null
+  evidence: null
+  notes: >-
+    Added from Project 15 CloudGoat iam_privesc_by_key_rotation. Offline + live-validated.
+    Trigger on the real CreateVirtualMFADevice / EnableMFADevice events for a screenshot.
+
+aws_lambda_function_created:
+  status: not run
+  date: null
+  evidence: null
+  notes: >-
+    Added from Project 15 CloudGoat lambda_privesc. Offline + live-validated. The admin-attach
+    end of that chain is also caught by aws_iam_user_created_or_admin_attached.

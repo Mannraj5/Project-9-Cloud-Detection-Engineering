@@ -1,0 +1,40 @@
+title: AWS IAM Policy Default Version Changed
+id: 4b1d2e8a-9c42-4f7a-bf1c-7a2e5d6c0f11
+name: aws_iam_policy_version_rollback
+status: experimental
+description: |
+  Detects iam:SetDefaultPolicyVersion, which makes an existing, older version of a managed
+  policy the active one. A managed policy keeps up to five versions, and an old version can
+  grant far more than the current one, so setting the default back to it is a privilege
+  escalation that needs no PutPolicy or Attach call. Added after a Project 15 CloudGoat
+  scenario (iam_privesc_by_rollback) escalated a low-privilege user to admin this way. Normal
+  policy changes create a new version with --set-as-default (CreatePolicyVersion); rolling the
+  default to an existing version is rare and worth a look.
+references:
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_SetDefaultPolicyVersion.html
+  - https://rhinosecuritylabs.com/aws/aws-privilege-escalation-methods-mitigation/
+  - https://attack.mitre.org/techniques/T1098/
+  - https://attack.mitre.org/techniques/T1548/
+author: Manraj Singh Makin
+license: MIT
+date: 2026-12-25
+tags:
+  - attack.privilege-escalation
+  - attack.t1098
+  - attack.t1548
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName: SetDefaultPolicyVersion
+  filter_identity_center:
+    userIdentity.invokedBy: sso.amazonaws.com
+  guard_no_invoked_by:
+    userIdentity.invokedBy: null
+  condition: selection and (guard_no_invoked_by or not filter_identity_center)
+falsepositives:
+  - A deploy tool that intentionally reverts a customer-managed policy to a known-good version
+    under an approved change. Check the version it set and who called it.
+level: high

@@ -1,0 +1,60 @@
+rule: aws_iam_mfa_device_registered
+cases:
+  - name: virtual MFA device created
+    expect: alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: IAMUser, arn: "arn:aws:iam::111111111111:user/manager", accountId: "111111111111", userName: manager}
+        eventTime: "2026-12-25T02:10:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: CreateVirtualMFADevice
+        awsRegion: us-east-1
+        sourceIPAddress: 203.0.113.11
+        requestParameters: {virtualMFADeviceName: cg-mfa}
+        eventID: 0a6f3c1e-0015-4000-8000-000000000001
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+  - name: MFA device enabled on another user
+    expect: alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: IAMUser, userName: manager, accountId: "111111111111"}
+        eventTime: "2026-12-25T02:11:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: EnableMFADevice
+        awsRegion: us-east-1
+        sourceIPAddress: 203.0.113.11
+        requestParameters: {userName: admin, serialNumber: "arn:aws:iam::111111111111:mfa/cg-mfa"}
+        eventID: 0a6f3c1e-0015-4000-8000-000000000002
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+  - name: listing MFA devices is read-only
+    expect: no_alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: IAMUser, userName: manager, accountId: "111111111111"}
+        eventTime: "2026-12-25T02:12:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: ListMFADevices
+        awsRegion: us-east-1
+        requestParameters: {userName: admin}
+        eventID: 0a6f3c1e-0015-4000-8000-000000000003
+        readOnly: true
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+  - name: Identity Center enabling MFA on its own is excluded
+    expect: no_alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: AssumedRole, invokedBy: sso.amazonaws.com, accountId: "111111111111"}
+        eventTime: "2026-12-25T02:13:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: EnableMFADevice
+        awsRegion: us-east-1
+        requestParameters: {userName: some-sso-user}
+        eventID: 0a6f3c1e-0015-4000-8000-000000000004
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"

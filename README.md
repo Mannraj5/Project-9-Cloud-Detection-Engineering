@@ -27,6 +27,9 @@ my own AWS and Entra lab (the one built in Project 8).
 | Secrets Manager secrets retrieved in bulk | high | T1555.006 |
 | Five or more accounts disabled by one actor in 10 minutes | high | T1531 |
 | IAM access key created | medium | T1098.001 |
+| IAM policy default version changed (rollback privesc) | high | T1098, T1548 |
+| Virtual MFA device created or enabled | high | T1556.006, T1098 |
+| Lambda function created (passed-role privesc) | medium | T1098, T1548 |
 | SCP or Identity Center permission set changed | medium | T1484, T1098.003 |
 | Write activity outside ap-southeast-2 | medium | T1535 |
 | Ten or more failed sign-ins for one user in 10 minutes | medium | T1110.001 |
@@ -120,7 +123,7 @@ detlab kibana                   # build/kibana-rules.ndjson to import into Elast
 
 ## Status
 
-- [x] 13 rules with fixtures, offline evaluator, CI against real Elasticsearch
+- [x] 16 rules with fixtures, offline evaluator, CI against real Elasticsearch
 - [x] Triage playbooks: CloudTrail tampering, root sign-in, tier-0 role assignment
 - [x] Elastic 9.5.7 running locally in WSL2 ([docs/siem-setup.md](docs/siem-setup.md))
 - [x] Real CloudTrail (Dev and management accounts) and Entra logs ingested ([docs/ingestion.md](docs/ingestion.md))
