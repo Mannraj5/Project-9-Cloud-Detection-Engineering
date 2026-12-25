@@ -1,0 +1,43 @@
+title: AWS IAM Virtual MFA Device Created or Enabled
+id: 7c3f9a16-2d58-4e0b-9a71-1f6b8c4d2a03
+name: aws_iam_mfa_device_registered
+status: experimental
+description: |
+  Detects iam:CreateVirtualMFADevice or iam:EnableMFADevice. People in this lab sign in
+  through Identity Center, which manages its own MFA, so IAM-level MFA registration on an IAM
+  user is unusual. It is also a privilege-escalation step: a user who can manage another
+  user's credentials can enrol an MFA device on that user and then satisfy an MFA-gated role.
+  Added after a Project 15 CloudGoat scenario (iam_privesc_by_key_rotation) where a manager
+  enrolled MFA on an admin user it had tagged, then assumed an MFA-protected secrets role.
+  Worth an alert especially when the target user is not the caller.
+references:
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_EnableMFADevice.html
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateVirtualMFADevice.html
+  - https://attack.mitre.org/techniques/T1556/006/
+  - https://attack.mitre.org/techniques/T1098/
+author: Manraj Singh Makin
+license: MIT
+date: 2026-12-25
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1556.006
+  - attack.t1098
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreateVirtualMFADevice
+      - EnableMFADevice
+  filter_identity_center:
+    userIdentity.invokedBy: sso.amazonaws.com
+  guard_no_invoked_by:
+    userIdentity.invokedBy: null
+  condition: selection and (guard_no_invoked_by or not filter_identity_center)
+falsepositives:
+  - A user enrolling their own MFA device under an approved IAM (not Identity Center) sign-in.
+    Check that the target user equals the caller.
+level: high

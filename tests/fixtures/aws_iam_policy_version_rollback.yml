@@ -1,0 +1,59 @@
+rule: aws_iam_policy_version_rollback
+cases:
+  - name: rolling the default policy version back (privesc)
+    expect: alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: IAMUser, arn: "arn:aws:iam::111111111111:user/raynor", accountId: "111111111111", userName: raynor}
+        eventTime: "2026-12-25T02:00:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: SetDefaultPolicyVersion
+        awsRegion: us-east-1
+        sourceIPAddress: 203.0.113.10
+        requestParameters: {policyArn: "arn:aws:iam::111111111111:policy/cg-raynor-policy", versionId: v3}
+        eventID: 0a6f3c1e-0014-4000-8000-000000000001
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+  - name: creating a new policy version is normal change management
+    expect: no_alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: AssumedRole, accountId: "111111111111"}
+        eventTime: "2026-12-25T02:01:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: CreatePolicyVersion
+        awsRegion: us-east-1
+        requestParameters: {policyArn: "arn:aws:iam::111111111111:policy/cg-raynor-policy", setAsDefault: true}
+        eventID: 0a6f3c1e-0014-4000-8000-000000000002
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+  - name: reading a policy version is read-only
+    expect: no_alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: IAMUser, userName: raynor, accountId: "111111111111"}
+        eventTime: "2026-12-25T02:02:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: GetPolicyVersion
+        awsRegion: us-east-1
+        requestParameters: {policyArn: "arn:aws:iam::111111111111:policy/cg-raynor-policy", versionId: v3}
+        eventID: 0a6f3c1e-0014-4000-8000-000000000003
+        readOnly: true
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"
+  - name: Identity Center automation is excluded
+    expect: no_alert
+    events:
+      - eventVersion: "1.10"
+        userIdentity: {type: AssumedRole, invokedBy: sso.amazonaws.com, accountId: "111111111111"}
+        eventTime: "2026-12-25T02:03:00Z"
+        eventSource: iam.amazonaws.com
+        eventName: SetDefaultPolicyVersion
+        awsRegion: us-east-1
+        requestParameters: {policyArn: "arn:aws:iam::111111111111:policy/some-managed-policy", versionId: v2}
+        eventID: 0a6f3c1e-0014-4000-8000-000000000004
+        readOnly: false
+        eventType: AwsApiCall
+        recipientAccountId: "111111111111"

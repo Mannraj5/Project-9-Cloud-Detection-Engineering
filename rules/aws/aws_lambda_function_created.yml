@@ -1,0 +1,44 @@
+title: AWS Lambda Function Created
+id: 9e5c1b74-6a0d-4c93-8f2a-3b7d9e0c1a22
+name: aws_lambda_function_created
+status: experimental
+description: |
+  Detects lambda:CreateFunction. In this lab, Lambda functions are deployed by automation
+  (CI through an OIDC role or CloudFormation), so a function created by a person or a
+  non-deploy role is unusual. Creating a function is also a privilege-escalation vector: a
+  caller with lambda:CreateFunction and iam:PassRole can pass a more privileged role as the
+  function's execution role and run their own code with it. Added after a Project 15 CloudGoat
+  scenario (lambda_privesc) created a function running as an admin role to attach
+  AdministratorAccess to the caller; that final attach is also caught by
+  aws_iam_user_created_or_admin_attached, so the two rules together cover the chain.
+references:
+  - https://docs.aws.amazon.com/lambda/latest/api/API_CreateFunction.html
+  - https://rhinosecuritylabs.com/aws/aws-privilege-escalation-methods-mitigation/
+  - https://attack.mitre.org/techniques/T1098/
+  - https://attack.mitre.org/techniques/T1548/
+author: Manraj Singh Makin
+license: MIT
+date: 2026-12-25
+tags:
+  - attack.privilege-escalation
+  - attack.execution
+  - attack.t1098
+  - attack.t1548
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: lambda.amazonaws.com
+    eventName|startswith: CreateFunction
+  filter_automation:
+    userIdentity.invokedBy:
+      - cloudformation.amazonaws.com
+      - sso.amazonaws.com
+  guard_no_invoked_by:
+    userIdentity.invokedBy: null
+  condition: selection and (guard_no_invoked_by or not filter_automation)
+falsepositives:
+  - A developer deploying a function by hand under an approved change. Check the caller and the
+    execution role passed to the function.
+level: medium
